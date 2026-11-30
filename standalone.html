@@ -333,12 +333,14 @@
   .fdm-all:hover{border-color:#1b3fa0}
   .fdm-all.on{background:#1b3fa0;border-color:#1b3fa0;color:#fff}
   /* 지도 + 그 옆(모바일에서는 아래) 기관 알약 */
-  .fdm-body{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);
-    gap:24px;align-items:start}
+  .fdm-body{display:grid;grid-template-columns:minmax(0,540px) minmax(0,300px);
+    gap:26px;align-items:start;justify-content:center}
   .fdm-map{display:grid;place-items:center}
+  /* 지도가 길어서, 옆칸은 따라오게 붙여 둡니다 */
+  .fdm-side{position:sticky;top:16px}
   /* 관광지도처럼 — 연한 바닷빛 위에 파스텔 시·도, 경계는 흰 선.
      고른 권역만 진한 색으로 물듭니다 (--soft 평소 / --rc 고름) */
-  .kmap{display:block;width:100%;max-width:430px;height:auto}
+  .kmap{display:block;width:100%;max-width:540px;height:auto}
   .kmap .sea{fill:#dceff9}
   .kmap .kr{cursor:pointer}
   .kmap .kr path{fill:var(--soft);stroke:#fff;stroke-width:1.2;stroke-linejoin:round;
@@ -358,20 +360,21 @@
   .kmap .cnt{fill:#fff;font-size:11.5px;font-weight:900;text-anchor:middle}
   /* 지도를 아직 안 눌렀을 때 옆에 두는 안내 */
   .fdm-hint{border:1.5px dashed #c9d6ee;border-radius:18px;background:#fff;
-    padding:30px 22px;text-align:center}
-  .fdm-hint b{display:block;margin-bottom:7px;font-size:16px;font-weight:900;color:#123a56}
-  .fdm-hint p{margin:0;font-size:13.5px;line-height:1.85;color:#5b7892;word-break:keep-all}
+    padding:20px 16px;text-align:center}
+  .fdm-hint b{display:block;margin-bottom:6px;font-size:15px;font-weight:900;color:#123a56}
+  .fdm-hint p{margin:0;font-size:12.5px;line-height:1.75;color:#5b7892;word-break:keep-all}
   .fdm-hint p b{color:#1b3fa0;font-weight:900}
   /* 지도 옆 권역 목록 — 지도를 누르지 않고도 바로 갈 수 있는 길 */
   .fdm-list{display:grid;gap:7px;margin-top:12px}
-  .fdm-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
-    border:1.5px solid #e6ebf5;border-radius:14px;background:#fff;
-    padding:11px 15px;font:inherit;cursor:pointer;
+  .fdm-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+    border:1.5px solid #e6ebf5;border-radius:13px;background:#fff;
+    padding:10px 13px;font:inherit;cursor:pointer;
     transition:border-color .14s,background .14s,transform .14s}
   .fdm-row:hover{border-color:var(--rc);background:var(--soft);transform:translateX(2px)}
   .fdm-row .dot{flex:none;width:14px;height:14px;border-radius:50%;
     background:var(--soft);border:2.5px solid var(--rc)}
-  .fdm-row b{flex:1;min-width:0;font-size:14px;font-weight:800;color:#2b3a4d}
+  .fdm-row b{flex:1;min-width:0;font-size:13.5px;font-weight:800;color:#2b3a4d;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .fdm-row em{flex:none;font-style:normal;font-size:13.5px;font-weight:900;color:var(--rc)}
   .fdm-row.zero em{color:#a3abbb}
   .fdm-reg{border:1px solid #e3e9f6;border-radius:18px;background:#fff;overflow:hidden;
@@ -676,6 +679,7 @@
     /* 맛집여지도 — 좁은 화면에서는 지도 아래로 기관 알약이 내려옵니다 */
     .fdm{padding:20px 14px 16px}
     .fdm-body{grid-template-columns:minmax(0,1fr);gap:16px}
+    .fdm-side{position:static}
     .kmap{max-width:330px}
     /* 의견함 분류 카드 — 두 칸으로 줄여 스크롤을 아낍니다.
        (기본 규칙이 이 묶음보다 아래에 있어, 선택자를 한 단계 좁혀 둡니다) */
@@ -3660,8 +3664,7 @@ function boardView(key){
         <div class="fdm-chips">${etc.map(o => chip(o)).join('')}</div></div>`
       : `<div class="fdm-hint">
           <b>지도를 눌러 보세요</b>
-          <p>권역을 고르면 그 안의 지방청·지청이 펼쳐지고,<br>
-             기관을 누르면 <b>그 기관 근처 맛집만</b> 모아서 봅니다.</p>
+          <p>권역을 고르면 지방청·지청이 펼쳐지고,<br>기관을 누르면 <b>그 근처 맛집만</b> 모아서 봅니다.</p>
         </div>
         <div class="fdm-list">
           ${MOF_REGIONS.map(r => { const n = regionCount(cnt, r);
@@ -3705,7 +3708,7 @@ function boardView(key){
       + `<section class="fdm">
           <div class="fdm-head">
             <h2>🗺️ 우리 지청 근처, 어디가 맛있을까?</h2>
-            <p>직원들이 올린 <b>소속기관 근처 맛집</b>을 지도에서 찾아보세요.<br>권역을 누르면 그 안의 지방청·지청이 펼쳐집니다.</p>
+            <p><b>오래 계신 분들만 아는 그 집</b>, 새로 오신 분들께는 큰 도움이 됩니다.<br>지도에서 우리 기관을 찾아 서로 알려 주세요.</p>
             <button type="button" class="fdm-all ${(FOOD_OFFICE || FOOD_REGION) ? '' : 'on'}"
               data-region="">🇰🇷 전국 모두 보기 · ${total}곳</button>
           </div>
@@ -3721,12 +3724,12 @@ function boardView(key){
         </div>` : '')
       + `<section class="fd-menu">
           <h2 class="fd-catch">여러분의 <b>최애 맛집</b>은?</h2>
-          <p class="fd-sub">내 지청 근처 맛집, 동료에게 알려 주세요.</p>
+          <p class="fd-sub">우리 지청 분들만 아는 그 집, 동료에게 알려 주세요.</p>
           ${list.length ? `<div class="fd-grid">${list.map(card).join('')}</div>`
             : `<div class="empty">${q ? '검색 결과가 없습니다.'
                 : FOOD_OFFICE ? `${esc(FOOD_OFFICE)} 근처에는 아직 올라온 맛집이 없습니다.${
-                    canWrite(key) ? '<br>첫 번째 맛집을 추천해 주세요!' : ''}`
-                : `아직 올라온 맛집이 없습니다.${canWrite(key) ? '<br>첫 번째 맛집을 추천해 주세요!' : ''}`}</div>`}
+                    canWrite(key) ? '<br>우리 지청 맛난 집, 첫 번째로 알려 주세요!' : ''}`
+                : `아직 올라온 맛집이 없습니다.${canWrite(key) ? '<br>우리 지청 맛난 집, 첫 번째로 알려 주세요!' : ''}`}</div>`}
         </section>`;
   }
 
