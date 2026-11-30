@@ -4604,6 +4604,8 @@ const MOF_REGIONS = [
   { name:'인천·강원', color:'#159e8c', soft:'#8fd3bd', emoji:'🦀', head:'중부지방고용노동청',
     offices:['인천북부','부천','강원(前 춘천)','강릉','원주','태백','영월출장소'],
     ex:220, ey:95, lx:220, ly:115, px:250, py:78,
+    mapName:'강원',                        /* 지도에는 '강원' 만 — 인천은 아래 alt 로 따로 */
+    alt:{ t:'인천', x:63, y:139, s:9 },     /* 인천 조각 위에 작게 */
     shapes:['M294,169L286,172L282,177L283,180L280,181L271,174L268,178L256,175L254,180L244,176L242,182L223,175L221,173L213,173L211,169L206,168L202,170L200,168L206,162L200,163L194,158L192,162L180,165L179,159L176,157L170,161L172,165L169,169L166,167L159,170L155,162L156,146L160,139L158,131L164,126L159,123L152,122L143,116L139,118L137,116L139,108L135,107L138,104L136,97L143,92L144,85L138,82L138,78L131,77L128,66L119,68L116,66L116,60L110,63L108,61L105,54L101,53L101,47L105,43L107,45L112,42L118,45L125,42L135,46L142,42L146,43L158,41L160,44L167,42L183,45L201,32L204,15L207,13L224,45L229,62L253,97L268,113L267,116L273,124L273,129L294,160L292,164Z',
             'M74,123L69,130L71,139L62,148L58,148L56,136L57,126L55,122L62,117L68,122Z',
             'M51,106L52,120L50,123L38,120L37,117L40,116L35,108L35,101L43,96L49,101Z'] },
@@ -4691,7 +4693,8 @@ function koreaMap(cnt){
       aria-hidden="true">
       <text class="emo" x="${r.ex}" y="${r.ey}"${r.es ? ` style="font-size:${r.es}px"` : ''}>${r.emoji}</text>
       ${r.extra ? `<text class="emo" x="${r.extra.ex}" y="${r.extra.ey}">${r.extra.emoji}</text>` : ''}
-      <text class="nm" x="${r.lx}" y="${r.ly}"${r.ns ? ` style="font-size:${r.ns}px"` : ''}>${esc(r.name)}</text>
+      <text class="nm" x="${r.lx}" y="${r.ly}"${r.ns ? ` style="font-size:${r.ns}px"` : ''}>${esc(r.mapName || r.name)}</text>
+      ${r.alt ? `<text class="nm" x="${r.alt.x}" y="${r.alt.y}" style="font-size:${r.alt.s}px">${esc(r.alt.t)}</text>` : ''}
       ${n ? `<g class="pill">
         <rect x="${r.px - w / 2}" y="${r.py - 10}" width="${w}" height="20" rx="10"/>
         <text class="cnt" x="${r.px}" y="${r.py + 4}">${n}</text></g>` : ''}
