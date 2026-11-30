@@ -4773,8 +4773,8 @@ function openFoodForm(edit){
             (e0 ? Number(pl.star) || 0 : 5)}점</em></div></div>
     </div>
 
-    <label class="field">위치 <span class="hint" style="display:inline">지청에서 어떻게 가는지 적어 주세요</span>
-      <input id="fdLoc" maxlength="60" placeholder="예) 지청 정문 건너편 · 도보 5분" value="${esc(pl.loc || '')}"></label>
+    <label class="field">주소 <span class="hint" style="display:inline">가게 주소를 적어 주세요</span>
+      <input id="fdLoc" maxlength="80" placeholder="예) 서울 영등포구 영중로 15" value="${esc(pl.loc || '')}"></label>
     <label class="field">나의 최애 메뉴 <span class="hint" style="display:inline">여기 오면 꼭 먹는 메뉴를 적어 주세요</span>
       <input id="fdMenu" maxlength="60" placeholder="예) 손칼국수 8,000원 · 겉절이도 꼭!" value="${esc(pl.menu || '')}"></label>` : ''}
 
@@ -5180,7 +5180,7 @@ function openPost(id){
     const pl = placeOf(p);
     const rows = [['지청', pl.office], ['분류', pl.cat],
                   ['별점', pl.star ? `${stars(pl.star)} ${Number(pl.star)}.0` : ''],
-                  ['위치', pl.loc], ['최애 메뉴', pl.menu], ['가격대', pl.price]]
+                  ['주소', pl.loc], ['최애 메뉴', pl.menu], ['가격대', pl.price]]
       .filter(r => r[1]);
     if(rows.length) $('#modalBody .post-body, #modalBody .pp-body')?.insertAdjacentHTML('beforebegin',
       `<dl class="fd-info">${rows.map(([k, v]) =>
