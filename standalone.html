@@ -3414,7 +3414,11 @@ function boardView(key){
     /* 좋아요가 같으면 등수를 '공동'으로 매깁니다(본 사이트와 같은 방식) */
     const ranked = all.slice().sort((a,b) =>
       likeCount(b) - likeCount(a) || String(a.at).localeCompare(String(b.at)));
-    const rankOf = (p) => ranked.findIndex(x => likeCount(x) === likeCount(p)) + 1;
+    /* 등수는 '좋아요 수가 몇 번째로 많은가'로 매깁니다.
+       같은 좋아요끼리 묶어 한 단계로 보므로, 공동 22위가 셋이어도
+       그다음은 23위입니다(23·24위를 건너뛰지 않습니다). */
+    const tiers  = [...new Set(ranked.map(p => likeCount(p)))];   // 좋아요 많은 순, 중복 없이
+    const rankOf = (p) => tiers.indexOf(likeCount(p)) + 1;
     const tied   = (p) => ranked.filter(x => likeCount(x) === likeCount(p)).length > 1;
     const shown = q ? list.slice().sort((a,b) => rankOf(a) - rankOf(b)
       || String(a.at).localeCompare(String(b.at))) : ranked;
