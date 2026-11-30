@@ -2900,3 +2900,88 @@ begin
       check (end_date is null or end_date >= ev_date);
   end if;
 end $$;
+
+-- ============================================================================
+--  51. 출근룩 콘테스트 마감 (12/1 0시부터 참여 불가)
+--  ---------------------------------------------------------------------------
+--  11/30(월) 자정이 지나면 데이터베이스가 직접 막습니다.
+--    · 사진 새로 올리기·고치기 → 막힘   · 좋아요 → 막힘(순위 고정)
+--    · 보기·순위·응원 댓글·사진 내리기 → 그대로
+--  화면(index.html OOTD_END)과 같은 시각이며, 화면만으로는 개발자 도구로
+--  우회할 수 있어 여기서도 막습니다.
+--  마감 시각을 바꾸려면 ootd_deadline() 의 날짜 한 줄만 고치면 됩니다.
+-- ============================================================================
+-- ── ① 마감 시각을 한곳에 둡니다 ─────────────────────────────────────────────
+--    '+09' 는 한국 시간이라는 뜻입니다. 서버가 어느 나라에 있든 같은 순간입니다.
+create or replace function public.ootd_deadline()
+returns timestamptz language sql immutable as $$
+  select timestamptz '2026-12-01 00:00+09'
+$$;
+
+
+-- ── ② 사진 올리기·고치기 막기 ───────────────────────────────────────────────
+--    이미 있던 '한 사람 한 장' 확인(43절)에 마감 확인을 더합니다.
+create or replace function public.check_ootd_one()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare nm text; tm text;
+begin
+  if new.board <> 'ootd' then return new; end if;
+
+  -- 마감 뒤에는 새로 올리지도, 고치지도 못합니다
+  if now() >= public.ootd_deadline() then
+    raise exception '출근룩 콘테스트는 11월 30일 자정으로 마감되었습니다. 사진과 순위는 그대로 보실 수 있습니다.';
+  end if;
+
+  -- 고치는 경우는 여기까지만 확인하면 됩니다 (아래는 새로 올릴 때만)
+  if tg_op = 'UPDATE' then return new; end if;
+
+  -- 같은 계정으로 이미 올린 사진이 있는가
+  if exists (select 1 from public.posts p
+              where p.board = 'ootd' and p.author_id = new.author_id) then
+    raise exception '출근룩은 한 사람이 한 장만 올릴 수 있습니다. 이미 올리신 사진을 고쳐 주세요.';
+  end if;
+
+  -- 이름과 소속이 똑같은 사진이 이미 있는가(둘 다 적혀 있을 때만 확인)
+  nm := lower(btrim(coalesce(new.author_name, '')));
+  tm := lower(btrim(coalesce(new.author_team, '')));
+  if nm <> '' and tm <> '' and exists (
+       select 1 from public.posts p
+        where p.board = 'ootd'
+          and lower(btrim(coalesce(p.author_name, ''))) = nm
+          and lower(btrim(coalesce(p.author_team, ''))) = tm) then
+    raise exception '이미 같은 이름·소속으로 올린 출근룩이 있습니다. 한 사람이 한 장만 올릴 수 있습니다.';
+  end if;
+
+  return new;
+end $$;
+
+--    새로 올릴 때뿐 아니라 고칠 때도 확인하도록 방아쇠를 다시 답니다
+drop trigger if exists posts_ootd_one on public.posts;
+create trigger posts_ootd_one before insert or update on public.posts
+  for each row execute function public.check_ootd_one();
+
+
+-- ── ③ 좋아요 막기 ───────────────────────────────────────────────────────────
+--    마감 뒤에 눌리는 좋아요만 막습니다. 이미 눌린 좋아요는 그대로입니다.
+--    (취소도 막습니다 — 마감 시각의 숫자가 그대로 남아야 하니까요)
+create or replace function public.guard_ootd_like()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare bd text; pid uuid;
+begin
+  if tg_op = 'DELETE' then pid := old.post_id; else pid := new.post_id; end if;
+
+  -- 사진 자체를 내리면 좋아요도 따라 지워집니다. 그때는 글이 이미 없어서
+  -- bd 가 비고, 아래 조건에 걸리지 않습니다 — 삭제는 막히지 않습니다.
+  select p.board into bd from public.posts p where p.id = pid;
+
+  if bd = 'ootd' and now() >= public.ootd_deadline() then
+    raise exception '콘테스트가 마감되어 좋아요를 누를 수 없습니다.';
+  end if;
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end $$;
+
+drop trigger if exists ootd_like_closed on public.post_likes;
+create trigger ootd_like_closed before insert or delete on public.post_likes
+  for each row execute function public.guard_ootd_like();
