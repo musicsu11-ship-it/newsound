@@ -58,7 +58,13 @@
     font-size:9.5px;font-weight:900;letter-spacing:.06em;line-height:1;
     background:#1a8fd4;color:#fff;border-radius:999px;padding:3px 6px 2px}
   .nav-btn.sky.active .nav-new{background:#fff;color:#1a8fd4}
-  /* 새로 생긴 메뉴 — 노란색 + NEW (밸런스 게임) */
+  /* 의견함 — 분홍 알약 */
+  .nav-btn.pink{color:#c2185b;background:#ffe3ee;font-weight:900;border:1px solid #f8c2d8}
+  .nav-btn.pink:hover{color:#9c134a;background:#ffd0e2;border-color:#f0a0c2}
+  .nav-btn.pink.active{color:#fff;background:#e8407c;border-color:#e8407c}
+  .nav-btn.pink .nav-new{background:#d61e5c}
+  .nav-btn.pink.active .nav-new{background:#fff;color:#d61e5c}
+  /* 밸런스 게임 — 노란 알약 */
   .nav-btn.gold{color:#8a5500;background:#fff5d9;font-weight:900;border:1px solid #ffdc8a}
   .nav-btn.gold:hover{color:#6b4200;background:#ffecb8;border-color:#f0bf4d}
   .nav-btn.gold.active{color:#4a2e00;background:#ffc53d;border-color:#ffc53d}
@@ -2606,13 +2612,13 @@ const MENUS = [
   { id:'intro',    icon:'🐦', label:'소개',           roles:ALL,   group:'소개' },
   { id:'news',     icon:'📰', label:'소식',           roles:ALL,   group:'소식' },
 
-  { id:'opinion',  icon:'💬', label:'의견함',        roles:ALL,   group:'의견함' },
+  { id:'opinion',  icon:'💬', label:'의견함',        roles:ALL,   group:'의견함', hot:'pink' },
   { id:'vote',     icon:'⚖️', label:'밸런스 게임', roles:ALL, group:'밸런스 게임', hot:'gold' },
   { id:'calendar', icon:'📅', label:'일정',           roles:ALL,   group:'일정' },
 
   /* 라운지 — 누구나 볼 수 있는 공간 세 곳 */
   /* 출근룩 콘테스트 — 의견함 옆, 상단 메뉴에 따로 둡니다 */
-  { id:'ootd',     icon:'👔', label:'출근룩 사진 콘테스트', roles:ALL, group:'출근룩', hot:true },
+  { id:'ootd',     icon:'👔', label:'출근룩 사진 콘테스트', roles:ALL, group:'출근룩', hot:true, neo:true },
   { id:'mascot',   icon:'🐉', label:'고드래곤&새초롱이', roles:ALL, group:'라운지' },
   { id:'ai',       icon:'🤖', label:'AI.zip',        roles:ALL,   group:'라운지' },
   { id:'relief',   icon:'💛', label:'멘탈관리.zip',   roles:ALL,   group:'라운지' },
@@ -2735,9 +2741,10 @@ function renderNav(){
     && m.id!=='home' && m.id!=='game' && m.id!=='share');
   const lounge = LOUNGE_NAV.map(id => mine.find(m => m.id===id)).filter(Boolean);
 
-  /* hot:true 인 메뉴는 하늘색 + NEW 로 새로 생긴 곳임을 알려 줍니다 */
+  /* hot = 알약 색(true 면 하늘색, 'gold'·'pink' 는 그 색),
+     neo = NEW 딱지. 둘을 나눠 두어 색만 주고 NEW 는 안 붙일 수 있습니다 */
   let html = top.map(m => `<button class="nav-btn${m.hot ? (m.hot === true ? ' sky' : ' ' + m.hot) : ''}" data-go="${m.id}">${
-    esc(m.label)}${m.hot ? '<span class="nav-new">NEW</span>' : ''}</button>`).join('');
+    esc(m.label)}${m.neo ? '<span class="nav-new">NEW</span>' : ''}</button>`).join('');
 
   if(lounge.length){
     html += `<div class="navdrop" id="loungeDrop">
