@@ -1708,23 +1708,6 @@
   .np-dt{font-size:11.5px;color:var(--muted)}
   .np-acts{display:flex;gap:8px;align-items:center;margin-top:14px}
   .np-acts .btn.primary{flex:1}
-  /* 출근룩 콘테스트 참여 안내 창 — 하늘색 띠 */
-  .ootd-pop .np-card{border-top:5px solid #1a8fd4;width:min(460px,100%)}
-  .op-top{display:flex;align-items:center;gap:8px;margin:0 0 11px}
-  .op-top b{font-size:18px;font-weight:900;letter-spacing:-.02em}
-  /* 포스터 — 화면이 짧으면 알아서 작아집니다(잘리지 않게 contain) */
-  .op-poster{display:block;width:100%;height:auto;max-height:min(46vh,420px);object-fit:contain;
-    border-radius:16px;background:#eaf4fd;margin:0 0 13px}
-
-  .op-prizes{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
-  .op-prizes span{font-size:12.5px;font-weight:900;border-radius:999px;padding:5px 11px;
-    background:var(--surface-2);border:1px solid var(--border);white-space:nowrap}
-  .op-prizes .g{background:#fffaed;border-color:#f0c64a;color:#8a6200}
-  .op-prizes .s{background:#f6f8fb;border-color:#c6cede;color:#48536d}
-  .op-prizes .b{background:#fdf2ea;border-color:#dfae8c;color:#8a4f24}
-  .op-prizes .p{background:#eef4ff;border-color:#b9cdf0;color:#1b3fa0}
-  .op-sub{margin:0;font-size:13px;color:var(--muted);line-height:1.55;word-break:keep-all}
-  .op-sub b{font-weight:900;color:#0a6fb5}
   @media (max-width:560px){
     .news-pop{place-items:end center;padding:0}
     .np-card{width:100%;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
@@ -2337,57 +2320,12 @@ const newsSeen = () => { try{ return localStorage.getItem(NEWS_SEEN_KEY) || ''; 
 const markNewsSeen = (v) => { try{ localStorage.setItem(NEWS_SEEN_KEY, v); }catch(e){} };
 function closeNewsPop(){ $('#newsPop')?.remove(); }
 
-/* ── 홈에 들어올 때 뜨는 창 두 가지 ──────────────────────────────────────
-   ① 출근룩 콘테스트 참여 안내 — 들어올 때마다 뜹니다(진행 중인 행사라서)
-   ② 새 소식 알림 — 새 글이 있을 때 한 번만
-   둘 다 뜰 일이 있으면 콘테스트를 먼저 보여 주고, 닫으면 소식을 이어서 띄웁니다. */
+/* ── 홈에 들어올 때 뜨는 창 ──────────────────────────────────────────────
+   새 소식 알림 — 새 글이 있을 때 한 번만 뜹니다.
+   (출근룩 콘테스트 안내 창은 행사가 끝나 걷어냈습니다) */
 function openingPopups(){
   if(CURRENT !== 'home') return;
-  contestPopup(() => newsPopup());
-}
-
-function closeContestPop(){ $('#ootdPop')?.remove(); }
-
-function contestPopup(next){
-  const done = () => { closeContestPop(); next && next(); };
-  if(CURRENT !== 'home' || $('#ootdPop')) return done();
-  if($('#modalBg')?.classList.contains('open')) return done();   // 다른 창이 떠 있으면 건너뜁니다
-
-  /* 지금 1위가 있으면 몇 표인지 같이 보여 줍니다 */
-  const top1 = DB.posts().filter(p => p.board === 'ootd')
-    .slice().sort((a,b) => likeCount(b) - likeCount(a))[0];
-  const joined = DB.posts().some(p => p.board === 'ootd' && (p.realAuthor || p.author) === SESSION.name);
-
-  const el = document.createElement('div');
-  el.id = 'ootdPop';
-  el.className = 'news-pop ootd-pop';
-  el.innerHTML = `<div class="np-card" role="dialog" aria-label="출근룩 사진 콘테스트 안내">
-      <button class="np-x" id="opClose" aria-label="닫기">✕</button>
-      <div class="op-top"><span class="nav-new">NEW</span><b>출근룩 사진 콘테스트</b></div>
-      <img class="op-poster" src="assets/ootd-poster.webp"
-        alt="출근룩 콘테스트 — 고용노동부 패셔니스타를 찾아라!">
-      <div class="op-prizes">
-        <span class="g">🥇 1등 10만원</span><span class="s">🥈 2등 5만원</span>
-        <span class="b">🥉 3등 3만원</span><span>🎁 장려상 10명</span>
-        <span class="p">💛 참가상 키캡 20명</span>
-      </div>
-      <p class="op-sub">${joined
-        ? '이미 참여하셨어요! 다른 사람 출근룩에도 좋아요를 눌러 주세요.'
-        : (top1 && likeCount(top1) > 0
-            ? `지금 1위는 좋아요 <b>${likeCount(top1)}</b>개예요. 도전해 보세요!`
-            : '아직 아무도 올리지 않았어요. 첫 번째 주인공이 되어 보세요!')}</p>
-      <div class="np-acts">
-        <button class="btn primary" id="opGo">${joined ? '콘테스트 보러 가기 →' : '참여하러 가기 →'}</button>
-        <button class="btn ghost sm" id="opLater">나중에</button>
-      </div>
-    </div>`;
-  document.body.appendChild(el);
-  requestAnimationFrame(()=> el.classList.add('on'));
-
-  $('#opGo').addEventListener('click', ()=>{ closeContestPop(); go('ootd'); });
-  $('#opClose').addEventListener('click', done);
-  $('#opLater').addEventListener('click', done);
-  el.addEventListener('click', e => { if(e.target === el) done(); });
+  newsPopup();
 }
 
 function newsPopup(){
