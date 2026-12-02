@@ -1836,16 +1836,30 @@
   .awd-cup{font-size:30px;line-height:1;flex:none}
   .awd-top h2{margin:0;font-size:18.5px;font-weight:900;letter-spacing:-.02em}
   .awd-top p{margin:3px 0 0;font-size:13px;color:var(--muted);word-break:keep-all}
-  /* 1위가 가장 넓고 크게, 2·3위로 갈수록 작아집니다(칸 너비·글자·메달 모두) */
-  .awd-grid{display:grid;grid-template-columns:1.5fr 1.1fr 0.9fr;gap:12px;align-items:stretch}
-  .awd-grid.n1{grid-template-columns:minmax(0,1fr)}
-  .awd-grid.n2{grid-template-columns:1.4fr 1fr}
-  .awd-card{display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--surface);
+  /* 1위가 가장 넓고 크게, 2·3위로 갈수록 작아집니다(칸 너비·글자·메달 모두).
+     공동 순위로 수가 늘어나면 가로로 밀어서 봅니다 — 화살표 단추 또는 손가락 쓸기 */
+  .awd-wrap{position:relative}
+  .awd-grid{display:flex;gap:12px;align-items:stretch;overflow-x:auto;padding-bottom:4px}
+  .awd-grid::-webkit-scrollbar{height:6px}
+  .awd-grid::-webkit-scrollbar-track{background:transparent}
+  .awd-grid::-webkit-scrollbar-thumb{background:#dcd6e8;border-radius:999px}
+  .awd-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;display:none;
+    width:38px;height:38px;border-radius:50%;border:1.5px solid var(--border);
+    background:rgba(255,255,255,.96);color:var(--text);font:inherit;font-size:21px;
+    font-weight:900;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(22,34,92,.18)}
+  .awd-nav.show{display:grid;place-items:center}
+  .awd-nav.prev{left:-10px}
+  .awd-nav.next{right:-10px}
+  .awd-nav:hover{border-color:var(--brand);color:var(--brand)}
+  .awd-nav:disabled{opacity:.3;cursor:default;border-color:var(--border);color:var(--text)}
+  .awd-card{flex:0 0 clamp(240px,30%,330px);
+    display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--surface);
     border:1.5px solid transparent;border-radius:18px;padding:15px 16px 14px;cursor:pointer;
     transition:transform .12s,box-shadow .12s}
   .awd-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(22,34,92,.13)}
   .awd-card:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-  .awd-card.r1{border-color:#f0c44a;border-width:2.5px;background:linear-gradient(160deg,#fffaec,#fff);
+  .awd-card.r1{flex-basis:clamp(280px,38%,420px);border-color:#f0c44a;border-width:2.5px;
+    background:linear-gradient(160deg,#fffaec,#fff);
     padding:20px 20px 18px;box-shadow:0 10px 24px rgba(214,160,30,.18)}
   .awd-card.r2{border-color:#c3c8d6;border-width:2px;padding:16px 16px 14px}
   .awd-card.r3{border-color:#deab7d;padding:14px 14px 13px}
@@ -1884,7 +1898,10 @@
   .op-sortbtn.on{background:var(--text);border-color:var(--text);color:#fff}
   @media (max-width:700px){
     .awd{padding:16px 15px 18px;border-radius:20px}
-    .awd-grid,.awd-grid.n2{grid-template-columns:minmax(0,1fr)}
+    /* 좁은 화면 — 손가락으로 쓸어서 봅니다(화살표는 숨깁니다) */
+    .awd-card{flex-basis:84%}
+    .awd-card.r1{flex-basis:88%}
+    .awd-nav{display:none!important}
     .awd-card.r1 .awd-body{font-size:16.5px}
     .awd-card.r1 .awd-like b{font-size:27px}
     .op-sortbtn{padding:6px 12px;font-size:13px}
@@ -4363,29 +4380,49 @@ VIEWS.opinion = () => {
   list = opSorted(list);
   const isAdmin = SESSION.role==='admin';
 
-  /* 가장 공감한 의견 1~3위 — 1위가 가장 크고 2·3위로 갈수록 작아집니다 */
-  const top = DB.opinions().filter(o => (o.likes||0) > 0)
-    .sort((a,b) => (b.likes - a.likes) || b.at.localeCompare(a.at)).slice(0,3);
+  /* 가장 공감한 의견 — 공감이 하나라도 있을 때만, 검색 중에는 숨깁니다 */
+  /* 등수는 출근룩과 같은 방식입니다. 공감 수가 같으면 모두 같은 등수(공동)이고,
+     그다음은 바로 다음 숫자입니다 — 공동 1위가 셋이어도 그다음은 2위.
+     1·2·3위에 드는 의견은 몇 개가 되든 모두 올립니다(넘치면 옆으로 밀어서 봅니다). */
+  const liked  = DB.opinions().filter(o => (o.likes||0) > 0);
+  const tiers  = [...new Set(liked.map(o => o.likes||0))].sort((a,b) => b - a);
+  const rankOf = (o) => tiers.indexOf(o.likes||0) + 1;
+  const tiedN  = (o) => liked.filter(x => (x.likes||0) === (o.likes||0)).length;
+  /* 같은 등수 안에서는 날마다 차례를 돌립니다 — 공동 순위인데 늘 같은 글만
+     앞에 서면 공평하지 않으니, 날짜를 기준으로 한 칸씩 밀어 줍니다 */
+  const dayNo = Math.floor(Date.now() / 864e5);
+  const top = [1, 2, 3].flatMap(r => {
+    const g = liked.filter(o => rankOf(o) === r)
+      .sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    if(g.length < 2) return g;
+    const k = dayNo % g.length;
+    return g.slice(k).concat(g.slice(0, k));
+  });
   const MEDAL = ['🥇','🥈','🥉'];
-  const CUT   = [120, 80, 60];
-  /* 공감 수가 같으면 공동 등수로 — 5·5·3 이면 '공동 1위, 공동 1위, 3위' 입니다.
-     (같은 수를 받은 의견 가운데 가장 앞선 자리의 번호를 함께 씁니다) */
-  const RANK = top.map(o => top.findIndex(x => (x.likes||0) === (o.likes||0)) + 1);
-  const rankLabel = (i) => `${RANK.filter(r => r === RANK[i]).length > 1 ? '공동 ' : ''}${RANK[i]}위`;
-  const allTied = RANK.length > 1 && RANK.every(r => r === 1);
+  const CUT   = [120, 80, 60];                  // 등수별 본문 길이 — 1위를 가장 길게
+  const rankLabel = (o) => `${tiedN(o) > 1 ? '공동 ' : ''}${rankOf(o)}위`;
+  const maxR    = top.length ? Math.max(...top.map(rankOf)) : 0;
+  const allTied = top.length > 1 && maxR === 1;
 
   return pageHead('의견함', '말하고 싶었던 이야기, 스쳐간 생각까지 편하게 들려주세요. 한 줄이어도 충분해요.', '', 'op-lead')
   + ((!q && top.length) ? `<section class="awd">
       <div class="awd-top"><span class="awd-cup" aria-hidden="true">🏆</span>
         <div><h2>가장 공감한 의견</h2>
-          <p>우리 부 직원들이 가장 공감하고 있는 의견${allTied ? '입니다. 공감 수가 같아 공동 1위예요.' : ` 1~${top.length}위입니다.`}</p></div></div>
-      <div class="awd-grid n${top.length}">
-        ${top.map((o,i)=>`<article class="awd-card r${i+1}" data-opjump="${o.id}" tabindex="0" role="button">
-          <div class="awd-rank"><span class="medal" aria-hidden="true">${MEDAL[RANK[i]-1]}</span><b>${rankLabel(i)}</b>${catTag(o.cat)}</div>
-          <p class="awd-body">${esc(excerpt(o.body, CUT[i]))}</p>
+          <p>우리 부 직원들이 가장 공감하고 있는 의견${
+            allTied ? '입니다. 공감 수가 같아 모두 공동 1위예요.'
+            : maxR === 1 ? '입니다.' : ` 1~${maxR}위입니다.`}${
+            top.length > 3 ? ' 공동 순위라 여러 건이며, 옆으로 밀어서 모두 보실 수 있어요.' : ''}</p></div></div>
+      <div class="awd-wrap">
+        <button type="button" class="awd-nav prev" id="awdPrev" aria-label="이전 의견 보기">‹</button>
+        <div class="awd-grid" id="awdTrack">
+        ${top.map(o => { const r = rankOf(o); return `<article class="awd-card r${r}" data-opjump="${o.id}" tabindex="0" role="button">
+          <div class="awd-rank"><span class="medal" aria-hidden="true">${MEDAL[r-1]}</span><b>${rankLabel(o)}</b>${catTag(o.cat)}</div>
+          <p class="awd-body">${esc(excerpt(o.body, CUT[r-1]))}</p>
           <div class="awd-foot"><span class="awd-like"><span class="ico" aria-hidden="true">💗</span><b>${o.likes}</b><em>공감</em></span>
             <span class="awd-alias">${esc(o.alias||'익명')}</span></div>
-        </article>`).join('')}
+        </article>`; }).join('')}
+        </div>
+        <button type="button" class="awd-nav next" id="awdNext" aria-label="다음 의견 보기">›</button>
       </div>
     </section>` : '')
   + `<div class="notice">현재 내 별칭은 <b>${esc(myAlias())}</b> 입니다.
@@ -4478,6 +4515,25 @@ VIEWS.opinion = () => {
 };
 BIND.opinion = () => {
   bindSearch('opinion');
+  /* 가장 공감한 의견 — 칸이 넘칠 때만 좌우 화살표를 띄웁니다 */
+  (() => {
+    const track = $('#awdTrack'), prev = $('#awdPrev'), next = $('#awdNext');
+    if(!track || !prev || !next) return;
+    const upd = () => {
+      const over = track.scrollWidth - track.clientWidth > 4;
+      prev.classList.toggle('show', over);
+      next.classList.toggle('show', over);
+      prev.disabled = track.scrollLeft <= 2;
+      next.disabled = track.scrollLeft >= track.scrollWidth - track.clientWidth - 2;
+    };
+    const step = () => Math.max(220, Math.round(track.clientWidth * 0.8));
+    prev.addEventListener('click', ()=> track.scrollBy({ left:-step(), behavior:'smooth' }));
+    next.addEventListener('click', ()=> track.scrollBy({ left: step(), behavior:'smooth' }));
+    track.addEventListener('scroll', upd, { passive:true });
+    /* 창 크기가 바뀌어도 맞게 — 화면을 다시 그리면 이 관찰자도 함께 사라집니다 */
+    if(window.ResizeObserver) new ResizeObserver(upd).observe(track);
+    upd();
+  })();
   /* 정렬 바꾸기 — 보던 위치는 그대로 둡니다 */
   $$('#main [data-opsort]').forEach(b => b.addEventListener('click', ()=>{
     OP_SORT = b.dataset.opsort;
